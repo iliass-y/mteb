@@ -510,6 +510,25 @@ def test_classification_scores_skip_queries_that_were_not_searched():
     assert scores[0]["recall_weighted"] == 0.5
 
 
+def test_filter_queries_without_positives_drops_qrels_for_unsearched_queries():
+    """A qrels entry for a query id outside this split's queries is dropped too."""
+    from mteb.abstasks.retrieval import _filter_queries_without_positives
+
+    queries = Dataset.from_dict({"id": ["q1", "q2"], "text": ["a", "b"]})
+    relevant_docs = {
+        "q1": {"d1": 1},
+        "q2": {},  # no relevant docs
+        "unsearched": {"d1": 1},  # not one of this split's queries
+    }
+
+    filtered_docs, filtered_queries = _filter_queries_without_positives(
+        relevant_docs, queries
+    )
+
+    assert filtered_docs == {"q1": {"d1": 1}}
+    assert filtered_queries["id"] == ["q1"]
+
+
 class _FixedResultsSearch:
     """A custom search model that returns the given results."""
 
